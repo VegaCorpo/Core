@@ -17,7 +17,7 @@
 
 namespace core {
     inline constexpr double SECONDS_PER_DAY = 86400.0;
-    inline constexpr double DEFAULT_SIMULATED_DAYS_PER_SECOND = 365.0;
+    inline constexpr double DEFAULT_SIMULATED_DAYS_PER_SECOND = 20.0;
     inline constexpr double DEFAULT_TIME_SCALE = DEFAULT_SIMULATED_DAYS_PER_SECOND * SECONDS_PER_DAY;
     inline constexpr std::chrono::milliseconds PHYSICS_TICK_PERIOD{16};
     inline constexpr std::chrono::milliseconds PHYSICS_TICK_BUDGET{12};
