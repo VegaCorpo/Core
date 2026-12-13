@@ -3,8 +3,10 @@
 #include <interfaces/IPhysicsEngine.hpp>
 #include <interfaces/IRenderEngine.hpp>
 #include <interfaces/IUIEngine.hpp>
+#include <optional>
 #include <queue>
 #include <thread>
+#include <variant>
 #include <vector>
 #include "interfaces/ILoaderEngine.hpp"
 #include "src/Catalog/CatalogEdit.hpp"
@@ -84,14 +86,14 @@ void core::Simulation::_launchPhysics()
 
 void core::Simulation::_applyPendingEdits(common::IPhysicsEngine& physicsEngine)
 {
-    const std::vector<common::BodyPatch> patches = this->_edits.takeAll();
+    const std::vector<common::BodyEdit> edits = this->_edits.takeAll();
 
-    if (patches.empty())
+    if (edits.empty())
         return;
 
     core::PhysicsSync::absorb(physicsEngine.publish(), this->_specificDataPhysics);
-    for (const common::BodyPatch& patch : patches)
-        core::PhysicsSync::apply(patch, this->_specificDataPhysics);
+    for (const common::BodyEdit& edit : edits)
+        std::visit([this](const auto& value) { core::PhysicsSync::apply(value, this->_specificDataPhysics); }, edit);
     physicsEngine.syncIn(this->_specificDataPhysics);
 }
 
@@ -181,18 +183,46 @@ void core::Simulation::_consumeSnapshot(common::IUIEngine& uiEngine)
 
 void core::Simulation::_applyEdits(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine)
 {
-    std::queue<common::BodyPatch> edits = uiEngine.pollEdits();
+    std::queue<common::BodyEdit> edits = uiEngine.pollEdits();
     bool accepted = false;
 
     while (!edits.empty()) {
-        if (core::CatalogEdit::apply(this->_catalog, edits.front())) {
-            this->_edits.push(edits.front());
+        if (std::visit([this](const auto& edit) { return this->_applyEdit(edit); }, edits.front()))
             accepted = true;
-        }
         edits.pop();
     }
     if (accepted)
         this->_publishBodies(renderEngine, uiEngine);
+}
+
+bool core::Simulation::_applyEdit(const common::BodyPatch& patch)
+{
+    if (!core::CatalogEdit::apply(this->_catalog, patch))
+        return false;
+    this->_edits.push(patch);
+    return true;
+}
+
+bool core::Simulation::_applyEdit(const common::BodyAdd& add)
+{
+    const std::optional<std::size_t> id = core::CatalogEdit::add(this->_catalog, add.body);
+
+    if (!id)
+        return false;
+
+    common::BodyAdd accepted = add;
+
+    accepted.body.id = *id;
+    this->_edits.push(accepted);
+    return true;
+}
+
+bool core::Simulation::_applyEdit(const common::BodyRemove& remove)
+{
+    if (!core::CatalogEdit::remove(this->_catalog, remove.id))
+        return false;
+    this->_edits.push(remove);
+    return true;
 }
 
 void core::Simulation::_publishBodies(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine)
