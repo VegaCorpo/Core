@@ -15,6 +15,9 @@ jobs:
     with:
       executable: orbital-engine
 
+  check-version:
+    uses: VegaCorpo/Common/.github/workflows/check_version.yml@main
+
   dispatch:
     needs: [check-compilation]
     uses: ./.github/workflows/dispatch.yml
