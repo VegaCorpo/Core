@@ -6,16 +6,8 @@ void core::PhysicsSync::gather(const common::SceneDescription& scene, common::Sp
 {
     core::PhysicsSync::_prepare(world, scene.bodies.size());
 
-    for (const common::BodyDescription& body : scene.bodies) {
-        world.entitiesId.push_back(body.id);
-        world.positions.push_back(body.position);
-        world.velocities.push_back(body.velocity);
-        world.accelerations.push_back(body.acceleration);
-        world.masses.push_back(body.mass);
-        world.radius.push_back(body.radius);
-        world.orientations.push_back(body.orientation);
-        world.angularVelocities.push_back(body.angularVelocity);
-    }
+    for (const common::BodyDescription& body : scene.bodies)
+        core::PhysicsSync::_append(body, world);
     world.integrator = scene.integrator;
 }
 
@@ -62,6 +54,42 @@ void core::PhysicsSync::apply(const common::BodyPatch& patch, common::SpecificDa
         world.positions[index] = *patch.position;
     if (patch.velocity)
         world.velocities[index] = *patch.velocity;
+}
+
+void core::PhysicsSync::apply(const common::BodyAdd& add, common::SpecificDataPhysics& world)
+{
+    core::PhysicsSync::_append(add.body, world);
+}
+
+void core::PhysicsSync::apply(const common::BodyRemove& remove, common::SpecificDataPhysics& world)
+{
+    const auto found = std::ranges::find(world.entitiesId, remove.id);
+
+    if (found == world.entitiesId.end())
+        return;
+
+    const auto index = static_cast<std::size_t>(found - world.entitiesId.begin());
+
+    core::PhysicsSync::_eraseAt(world.entitiesId, index);
+    core::PhysicsSync::_eraseAt(world.positions, index);
+    core::PhysicsSync::_eraseAt(world.velocities, index);
+    core::PhysicsSync::_eraseAt(world.accelerations, index);
+    core::PhysicsSync::_eraseAt(world.masses, index);
+    core::PhysicsSync::_eraseAt(world.radius, index);
+    core::PhysicsSync::_eraseAt(world.orientations, index);
+    core::PhysicsSync::_eraseAt(world.angularVelocities, index);
+}
+
+void core::PhysicsSync::_append(const common::BodyDescription& body, common::SpecificDataPhysics& world)
+{
+    world.entitiesId.push_back(body.id);
+    world.positions.push_back(body.position);
+    world.velocities.push_back(body.velocity);
+    world.accelerations.push_back(body.acceleration);
+    world.masses.push_back(body.mass);
+    world.radius.push_back(body.radius);
+    world.orientations.push_back(body.orientation);
+    world.angularVelocities.push_back(body.angularVelocity);
 }
 
 void core::PhysicsSync::_prepare(common::SpecificDataPhysics& world, std::size_t capacity)

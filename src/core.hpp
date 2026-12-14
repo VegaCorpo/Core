@@ -6,7 +6,7 @@
 #include <interfaces/IPhysicsEngine.hpp>
 #include <interfaces/IRenderEngine.hpp>
 #include <interfaces/IUIEngine.hpp>
-#include <types/BodyPatch.hpp>
+#include <types/BodyEdit.hpp>
 #include <types/Scene.hpp>
 #include "src/Buffers/LockedQueue.hpp"
 #include "src/Buffers/buffers.hpp"
@@ -58,6 +58,9 @@ namespace core {
             static void _dispatchActions(common::IInputsEngine& inputsEngine, common::IRenderEngine& renderEngine);
             void _consumeSnapshot(common::IUIEngine& uiEngine);
             void _applyEdits(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine);
+            bool _applyEdit(const common::BodyPatch& patch);
+            bool _applyEdit(const common::BodyAdd& add);
+            bool _applyEdit(const common::BodyRemove& remove);
             void _publishBodies(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine);
             void _syncRenderedWorld(common::IRenderEngine& renderEngine);
 
@@ -70,7 +73,7 @@ namespace core {
             common::SpecificDataRender _specificDataRender;
             common::SpecificDataUI _specificDataUI;
             TripleBuffering<Snapshot> _snapshots;
-            LockedQueue<common::BodyPatch> _edits;
+            LockedQueue<common::BodyEdit> _edits;
             SimulationClock _simulationClock{DEFAULT_TIME_SCALE, PHYSICS_TICK_BUDGET};
             SnapshotInterpolator _interpolator;
     };
