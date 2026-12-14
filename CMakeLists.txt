@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-project(orbital_core VERSION 0.1.0)
+project(orbital_core VERSION 0.1.1)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
@@ -42,6 +42,8 @@ endif()
 add_executable(orbital-engine
     src/main.cpp
     src/core.cpp
+    src/Catalog/CatalogEdit.cpp
+    src/Catalog/CatalogSync.cpp
     src/PhysicsSync/PhysicsSync.cpp
     src/RenderSync/RenderSync.cpp
     src/UISync/UISync.cpp
