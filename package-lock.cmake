@@ -1,6 +1,6 @@
 # Common
 CPMDeclarePackage(Common
-        GIT_TAG v0.5.1
+        GIT_TAG v0.6.0
         GITHUB_REPOSITORY VegaCorpo/Common
         SYSTEM YES
         EXCLUDE_FROM_ALL YES
