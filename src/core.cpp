@@ -158,15 +158,15 @@ void core::Simulation::_renderFrame(common::IRenderEngine& renderEngine, common:
     this->_consumeSnapshot(uiEngine);
     this->_syncRenderedWorld(renderEngine);
     core::Simulation::_dispatchActions(inputsEngine, renderEngine);
-    renderEngine.syncUIData(uiEngine.publishDataUi());
     renderEngine.update();
-    this->_publishStates(uiEngine);
+    this->_publishStates(renderEngine, uiEngine);
     renderEngine.render([&uiEngine]() { uiEngine.render(); });
     this->_routeCommands(renderEngine, uiEngine);
 }
 
-void core::Simulation::_publishStates(common::IUIEngine& uiEngine)
+void core::Simulation::_publishStates(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine)
 {
+    uiEngine.syncRender(renderEngine.publishDataRender());
     uiEngine.syncSimulation(this->_simulationControl.status());
 }
 
@@ -193,19 +193,26 @@ void core::Simulation::_routeCommands(common::IRenderEngine& renderEngine, commo
     bool catalogChanged = false;
 
     for (const common::UICommand& command : uiEngine.pollCommands())
-        catalogChanged |= std::visit([this](const auto& value) { return this->_route(value); }, command);
+        catalogChanged |=
+            std::visit([this, &renderEngine](const auto& value) { return this->_route(value, renderEngine); }, command);
     if (catalogChanged)
         this->_publishBodies(renderEngine, uiEngine);
 }
 
-bool core::Simulation::_route(const common::BodyEdit& edit)
+bool core::Simulation::_route(const common::BodyEdit& edit, common::IRenderEngine&)
 {
     return std::visit([this](const auto& value) { return this->_applyEdit(value); }, edit);
 }
 
-bool core::Simulation::_route(const common::SimulationCommand& command)
+bool core::Simulation::_route(const common::SimulationCommand& command, common::IRenderEngine&)
 {
     this->_simulationControl.handle(command);
+    return false;
+}
+
+bool core::Simulation::_route(const common::RenderCommand& command, common::IRenderEngine& renderEngine)
+{
+    renderEngine.handleCommand(command);
     return false;
 }
 

@@ -59,10 +59,11 @@ namespace core {
                               common::IInputsEngine& inputsEngine);
             static void _dispatchActions(common::IInputsEngine& inputsEngine, common::IRenderEngine& renderEngine);
             void _consumeSnapshot(common::IUIEngine& uiEngine);
-            void _publishStates(common::IUIEngine& uiEngine);
+            void _publishStates(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine);
             void _routeCommands(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine);
-            [[nodiscard]] bool _route(const common::BodyEdit& edit);
-            [[nodiscard]] bool _route(const common::SimulationCommand& command);
+            [[nodiscard]] bool _route(const common::BodyEdit& edit, common::IRenderEngine& renderEngine);
+            [[nodiscard]] bool _route(const common::SimulationCommand& command, common::IRenderEngine& renderEngine);
+            [[nodiscard]] static bool _route(const common::RenderCommand& command, common::IRenderEngine& renderEngine);
             bool _applyEdit(const common::BodyPatch& patch);
             bool _applyEdit(const common::BodyAdd& add);
             bool _applyEdit(const common::BodyRemove& remove);
