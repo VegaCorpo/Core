@@ -100,7 +100,8 @@ void core::Simulation::_applyPendingEdits(common::IPhysicsEngine& physicsEngine)
 void core::Simulation::_stepPhysics(common::IPhysicsEngine& physicsEngine, Seconds elapsed)
 {
     const double stepDuration = physicsEngine.stepDuration();
-    const std::size_t steps = this->_simulationClock.stepsDue(elapsed, stepDuration);
+    const std::size_t steps =
+        this->_simulationClock.stepsDue(elapsed, stepDuration, this->_simulationControl.timeScale());
 
     if (steps == 0)
         return;
@@ -159,8 +160,14 @@ void core::Simulation::_renderFrame(common::IRenderEngine& renderEngine, common:
     core::Simulation::_dispatchActions(inputsEngine, renderEngine);
     renderEngine.syncUIData(uiEngine.publishDataUi());
     renderEngine.update();
+    this->_publishStates(uiEngine);
     renderEngine.render([&uiEngine]() { uiEngine.render(); });
-    this->_applyEdits(renderEngine, uiEngine);
+    this->_routeCommands(renderEngine, uiEngine);
+}
+
+void core::Simulation::_publishStates(common::IUIEngine& uiEngine)
+{
+    uiEngine.syncSimulation(this->_simulationControl.status());
 }
 
 void core::Simulation::_dispatchActions(common::IInputsEngine& inputsEngine, common::IRenderEngine& renderEngine)
@@ -181,18 +188,25 @@ void core::Simulation::_consumeSnapshot(common::IUIEngine& uiEngine)
     uiEngine.update(snapshot.state);
 }
 
-void core::Simulation::_applyEdits(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine)
+void core::Simulation::_routeCommands(common::IRenderEngine& renderEngine, common::IUIEngine& uiEngine)
 {
-    std::queue<common::BodyEdit> edits = uiEngine.pollEdits();
-    bool accepted = false;
+    bool catalogChanged = false;
 
-    while (!edits.empty()) {
-        if (std::visit([this](const auto& edit) { return this->_applyEdit(edit); }, edits.front()))
-            accepted = true;
-        edits.pop();
-    }
-    if (accepted)
+    for (const common::UICommand& command : uiEngine.pollCommands())
+        catalogChanged |= std::visit([this](const auto& value) { return this->_route(value); }, command);
+    if (catalogChanged)
         this->_publishBodies(renderEngine, uiEngine);
+}
+
+bool core::Simulation::_route(const common::BodyEdit& edit)
+{
+    return std::visit([this](const auto& value) { return this->_applyEdit(value); }, edit);
+}
+
+bool core::Simulation::_route(const common::SimulationCommand& command)
+{
+    this->_simulationControl.handle(command);
+    return false;
 }
 
 bool core::Simulation::_applyEdit(const common::BodyPatch& patch)

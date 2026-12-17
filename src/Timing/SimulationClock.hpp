@@ -6,9 +6,9 @@
 namespace core {
     class SimulationClock {
         public:
-            SimulationClock(double timeScale, Seconds budget);
+            explicit SimulationClock(Seconds budget);
 
-            [[nodiscard]] std::size_t stepsDue(Seconds elapsed, double stepDuration);
+            [[nodiscard]] std::size_t stepsDue(Seconds elapsed, double stepDuration, double timeScale);
 
             void recordCost(Seconds duration, std::size_t steps);
 
@@ -17,7 +17,6 @@ namespace core {
 
             [[nodiscard]] std::size_t _affordableSteps() const;
 
-            double _timeScale;
             Seconds _budget;
             Seconds _stepCost{};
             double _debt = 0.0;

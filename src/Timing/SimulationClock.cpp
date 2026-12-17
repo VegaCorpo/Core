@@ -2,14 +2,14 @@
 #include <algorithm>
 #include <cmath>
 
-core::SimulationClock::SimulationClock(double timeScale, Seconds budget) : _timeScale(timeScale), _budget(budget)
+core::SimulationClock::SimulationClock(Seconds budget) : _budget(budget)
 {}
 
-std::size_t core::SimulationClock::stepsDue(Seconds elapsed, double stepDuration)
+std::size_t core::SimulationClock::stepsDue(Seconds elapsed, double stepDuration, double timeScale)
 {
     if (stepDuration <= 0.0 || !std::isfinite(stepDuration))
         return 0;
-    this->_debt += elapsed.count() * this->_timeScale;
+    this->_debt += elapsed.count() * timeScale;
 
     const double owedSteps = std::floor(this->_debt / stepDuration);
     const auto steps = static_cast<std::size_t>(std::min(owedSteps, static_cast<double>(this->_affordableSteps())));

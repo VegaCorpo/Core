@@ -50,6 +50,7 @@ add_executable(orbital-engine
     src/ModuleManager/ModuleManager.cpp
     src/Timing/TickPacer.cpp
     src/Timing/SimulationClock.cpp
+    src/Timing/SimulationControl.cpp
     src/Interpolation/SnapshotInterpolator.cpp
 )
 
